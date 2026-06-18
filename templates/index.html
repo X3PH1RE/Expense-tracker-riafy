@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>Expense Tracker</h1>
+    <p class="subtitle">Track spending, see where the money goes.</p>
+  </header>
+
+  <main class="layout">
+    <!-- Left column: form + summary -->
+    <section class="panel form-panel">
+      <h2 id="form-title">Add expense</h2>
+      <form id="expense-form" novalidate>
+        <input type="hidden" id="expense-id" />
+
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" maxlength="200" placeholder="e.g. Lunch at cafe" />
+        <small class="field-error" data-error-for="title"></small>
+
+        <label for="amount">Amount</label>
+        <input type="number" id="amount" name="amount" step="0.01" min="0" placeholder="0.00" />
+        <small class="field-error" data-error-for="amount"></small>
+
+        <label for="category">Category</label>
+        <select id="category" name="category"></select>
+        <small class="field-error" data-error-for="category"></small>
+
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" />
+        <small class="field-error" data-error-for="date"></small>
+
+        <label for="note">Note <span class="muted">(optional)</span></label>
+        <textarea id="note" name="note" rows="2" maxlength="1000" placeholder="Anything worth remembering"></textarea>
+        <small class="field-error" data-error-for="note"></small>
+
+        <div class="form-actions">
+          <button type="submit" id="submit-btn" class="btn btn-primary">Add expense</button>
+          <button type="button" id="cancel-edit" class="btn btn-ghost hidden">Cancel</button>
+        </div>
+        <p id="form-message" class="form-message" role="alert"></p>
+      </form>
+
+      <div class="summary" id="summary">
+        <h2>This month</h2>
+        <p class="summary-total">
+          <span class="muted">Total spent</span>
+          <strong id="summary-total-amount">—</strong>
+        </p>
+        <p class="muted small" id="summary-meta"></p>
+        <ul class="breakdown" id="summary-breakdown"></ul>
+      </div>
+    </section>
+
+    <!-- Right column: filters + list -->
+    <section class="panel list-panel">
+      <div class="filters">
+        <h2>Expenses</h2>
+        <form id="filter-form" class="filter-grid">
+          <div>
+            <label for="f-title">Search title</label>
+            <input type="text" id="f-title" placeholder="partial match" />
+          </div>
+          <div>
+            <label for="f-category">Category</label>
+            <select id="f-category"><option value="">All</option></select>
+          </div>
+          <div>
+            <label for="f-from">From</label>
+            <input type="date" id="f-from" />
+          </div>
+          <div>
+            <label for="f-to">To</label>
+            <input type="date" id="f-to" />
+          </div>
+          <div class="filter-actions">
+            <button type="submit" class="btn btn-secondary">Apply</button>
+            <button type="button" id="clear-filters" class="btn btn-ghost">Clear</button>
+          </div>
+        </form>
+        <p id="filter-error" class="form-message" role="alert"></p>
+      </div>
+
+      <div class="list-meta">
+        <span id="list-count" class="muted small"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table id="expense-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Title</th>
+              <th>Category</th>
+              <th class="num">Amount</th>
+              <th>Note</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="expense-tbody"></tbody>
+        </table>
+        <div id="empty-state" class="empty-state hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
