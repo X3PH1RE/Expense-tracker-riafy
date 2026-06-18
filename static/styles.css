@@ -61,13 +61,17 @@ body {
 /* Stat cards */
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 22px;
 }
 @media (max-width: 760px) {
-  .stats { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 480px) {
+  .stats { grid-template-columns: minmax(0, 1fr); }
+}
+.stat-value { overflow-wrap: anywhere; }
 .stat-card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -102,15 +106,16 @@ body {
 /* Layout */
 .layout {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: 360px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
 @media (max-width: 880px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 .panel {
+  min-width: 0;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -136,8 +141,9 @@ label {
 }
 input, select, textarea {
   width: 100%;
+  min-width: 0;
   padding: 10px 12px;
-  background: var(--card-2);
+  background-color: var(--card-2);
   border: 1px solid var(--border-strong);
   border-radius: 8px;
   color: var(--text);
@@ -148,11 +154,24 @@ input, select, textarea {
 input::placeholder, textarea::placeholder { color: #b6b3a6; }
 input:focus, select:focus, textarea:focus {
   outline: none;
-  background: var(--card);
+  background-color: var(--card);
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(97, 114, 77, 0.14);
 }
 textarea { resize: vertical; }
+
+/* Custom select arrow so text never collides with the chevron */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%238c8a7f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+  text-overflow: ellipsis;
+}
 
 .field-error {
   display: block;
@@ -234,15 +253,22 @@ textarea { resize: vertical; }
 /* Filters */
 .filter-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr auto;
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   align-items: end;
 }
-@media (max-width: 720px) {
+.filter-grid > div { min-width: 0; }
+.filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+.filter-actions .btn { flex: 1; }
+.filter-grid label { margin-top: 0; }
+
+@media (max-width: 560px) {
   .filter-grid { grid-template-columns: 1fr 1fr; }
 }
-.filter-actions { display: flex; gap: 8px; }
-.filter-grid label { margin-top: 0; }
 
 .list-meta { margin: 16px 0 4px; }
 
@@ -413,4 +439,67 @@ td.actions { text-align: right; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .btn, tbody tr, input, select, textarea,
   .toast, .modal-overlay, .modal-card { animation: none !important; transition: none !important; }
+}
+
+/* --------------------------------------------------------------------------- */
+/* Mobile / small screens                                                      */
+/* --------------------------------------------------------------------------- */
+@media (max-width: 680px) {
+  .page { padding: 24px 16px 40px; }
+  .app-header h1 { font-size: 1.95rem; }
+  .app-header { margin-bottom: 20px; }
+  .panel { padding: 18px; }
+  .stat-value { font-size: 1.7rem; }
+
+  /* Turn the data table into stacked cards (no horizontal scrolling) */
+  #expense-table thead { display: none; }
+  #expense-table,
+  #expense-table tbody,
+  #expense-table tr,
+  #expense-table td { display: block; width: 100%; }
+  #expense-table tr {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px 14px;
+    margin-bottom: 12px;
+    background: var(--card);
+  }
+  #expense-table tr:hover { background: var(--card); }
+  #expense-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  #expense-table tr td:last-child { border-bottom: none; }
+  #expense-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #expense-table td.note-cell { max-width: none; }
+  #expense-table td.actions { justify-content: flex-end; gap: 12px; }
+  #expense-table td.actions .btn-link { padding: 4px 0; }
+
+  /* Toasts stretch across the top on phones */
+  .toast-region {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .form-actions { flex-direction: column; }
+  .form-actions .btn { width: 100%; }
+  .filter-grid { grid-template-columns: 1fr; }
 }

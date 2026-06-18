@@ -207,12 +207,12 @@ function renderList(expenses, isFiltered) {
       const color = CATEGORY_COLORS[e.category] || "#9aa0ad";
       return `
       <tr data-id="${e.id}">
-        <td>${fmtDate(e.date)}</td>
-        <td>${escapeHtml(e.title)}</td>
-        <td><span class="pill"><span class="dot" style="background:${color}"></span> ${escapeHtml(e.category)}</span></td>
-        <td class="num">${fmtMoney(e.amount)}</td>
-        <td class="note-cell">${escapeHtml(e.note) || "<span class='muted'>—</span>"}</td>
-        <td class="actions">
+        <td data-label="Date">${fmtDate(e.date)}</td>
+        <td data-label="Title">${escapeHtml(e.title)}</td>
+        <td data-label="Category"><span class="pill"><span class="dot" style="background:${color}"></span> ${escapeHtml(e.category)}</span></td>
+        <td class="num" data-label="Amount">${fmtMoney(e.amount)}</td>
+        <td class="note-cell" data-label="Note">${escapeHtml(e.note) || "<span class='muted'>—</span>"}</td>
+        <td class="actions" data-label="Actions">
           <button class="btn-link btn-edit" data-action="edit" data-id="${e.id}">Edit</button>
           <button class="btn-link btn-delete" data-action="delete" data-id="${e.id}">Delete</button>
         </td>

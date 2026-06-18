@@ -183,7 +183,7 @@ curl -X POST http://127.0.0.1:5000/api/expenses \
 
 ---
 
-## Done vs. skipped (and why)
+## Done vs. skipped
 
 **Done**
 - Full CRUD, date-sorted list, all three filters, current-month summary with
