@@ -71,12 +71,39 @@ project root. Delete that file to reset all data.
 
 ---
 
+## Seed sample data (optional)
+
+Want the app pre-filled with realistic faux expenses before you start? Run the
+optional `seed.py` script **before** launching the server. It creates the
+database (if needed) and inserts sample expenses spread across the current and
+previous month, so the summary and date-range filters have data to show.
+
+With the virtual environment active (see above):
+
+```bash
+python seed.py            # add sample expenses (keeps any existing rows)
+python seed.py --reset    # wipe the table first, then add the sample expenses
+```
+
+Then start the app as usual:
+
+```bash
+python app.py
+```
+
+On Windows without activating the venv, use `.\.venv\Scripts\python.exe seed.py`.
+Re-running without `--reset` appends another copy of the samples; use `--reset`
+for a clean, known dataset.
+
+---
+
 ## Project structure
 
 ```
 riafy/
   app.py              # Flask app: routes, validation, JSON API, serves the page
   db.py               # SQLite connection helper + idempotent schema init
+  seed.py             # optional: inject faux sample data before running
   requirements.txt    # Flask
   plan.md             # design reasoning written before implementation
   README.md           # this file

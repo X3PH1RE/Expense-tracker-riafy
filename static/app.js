@@ -36,14 +36,14 @@ const $ = (sel) => document.querySelector(sel);
 
 // Distinct color per category for the breakdown dots.
 const CATEGORY_COLORS = {
-  food: "#ff8c42",
-  transport: "#4f8cff",
-  shopping: "#c46bff",
-  billing: "#ffd24f",
-  groceries: "#38c172",
-  entertainment: "#ff5d9e",
-  health: "#36d6c3",
-  other: "#9aa0ad",
+  food: "#c2783f",
+  transport: "#5b7a8c",
+  shopping: "#9c6b86",
+  billing: "#b39237",
+  groceries: "#61724d",
+  entertainment: "#a85d5d",
+  health: "#4f8378",
+  other: "#9b988b",
 };
 
 const currency = new Intl.NumberFormat("en-IN", {
@@ -92,6 +92,77 @@ function setFormMessage(text, type) {
   const el = $("#form-message");
   el.textContent = text || "";
   el.className = "form-message" + (type ? " " + type : "");
+}
+
+// --------------------------------------------------------------------------- //
+// Toast notifications (cards) — replaces alert()
+// --------------------------------------------------------------------------- //
+const TOAST_ICONS = { success: "\u2713", error: "!", info: "i" };
+
+function showToast({ title, text = "", type = "info", duration = 4000 } = {}) {
+  const region = $("#toast-region");
+  if (!region) return;
+
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.setAttribute("role", type === "error" ? "alert" : "status");
+  toast.innerHTML = `
+    <span class="toast-icon" aria-hidden="true">${TOAST_ICONS[type] || "i"}</span>
+    <div class="toast-body">
+      <p class="toast-title">${escapeHtml(title)}</p>
+      ${text ? `<p class="toast-text">${escapeHtml(text)}</p>` : ""}
+    </div>
+    <button class="toast-close" type="button" aria-label="Dismiss">&times;</button>`;
+
+  const remove = () => {
+    if (!toast.isConnected || toast.classList.contains("leaving")) return;
+    toast.classList.add("leaving");
+    toast.addEventListener("animationend", () => toast.remove(), { once: true });
+  };
+
+  toast.querySelector(".toast-close").addEventListener("click", remove);
+  region.appendChild(toast);
+  if (duration > 0) setTimeout(remove, duration);
+}
+
+// --------------------------------------------------------------------------- //
+// Confirmation modal (card) — replaces confirm(); returns a Promise<boolean>
+// --------------------------------------------------------------------------- //
+function confirmDialog({ title = "Are you sure?", message = "", confirmLabel = "Confirm" } = {}) {
+  return new Promise((resolve) => {
+    const overlay = $("#modal-overlay");
+    const confirmBtn = $("#modal-confirm");
+    const cancelBtn = $("#modal-cancel");
+    const lastFocused = document.activeElement;
+
+    $("#modal-title").textContent = title;
+    $("#modal-message").textContent = message;
+    confirmBtn.textContent = confirmLabel;
+    overlay.classList.remove("hidden");
+    confirmBtn.focus();
+
+    const cleanup = (result) => {
+      overlay.classList.add("hidden");
+      confirmBtn.removeEventListener("click", onConfirm);
+      cancelBtn.removeEventListener("click", onCancel);
+      overlay.removeEventListener("mousedown", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      if (lastFocused && lastFocused.focus) lastFocused.focus();
+      resolve(result);
+    };
+    const onConfirm = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (e) => { if (e.target === overlay) cleanup(false); };
+    const onKey = (e) => {
+      if (e.key === "Escape") cleanup(false);
+      if (e.key === "Enter") cleanup(true);
+    };
+
+    confirmBtn.addEventListener("click", onConfirm);
+    cancelBtn.addEventListener("click", onCancel);
+    overlay.addEventListener("mousedown", onBackdrop);
+    document.addEventListener("keydown", onKey);
+  });
 }
 
 // --------------------------------------------------------------------------- //
@@ -150,10 +221,21 @@ function renderList(expenses, isFiltered) {
     .join("");
 }
 
+function fmtMonth(ym) {
+  // "2026-06" -> "June 2026"
+  const [y, m] = ym.split("-");
+  const dt = new Date(Number(y), Number(m) - 1, 1);
+  return dt.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+}
+
 function renderSummary(summary) {
-  $("#summary-total-amount").textContent = fmtMoney(summary.total);
-  $("#summary-meta").textContent =
-    `${summary.month} · ${summary.count} expense${summary.count === 1 ? "" : "s"}`;
+  $("#stat-total").textContent = fmtMoney(summary.total);
+  $("#stat-month").textContent = fmtMonth(summary.month);
+  $("#stat-count").textContent = summary.count;
+
+  const top = summary.breakdown[0];
+  $("#stat-top").textContent = top ? top.category : "—";
+  $("#stat-top-amount").textContent = top ? fmtMoney(top.total) : "no spend yet";
 
   const ul = $("#summary-breakdown");
   if (!summary.breakdown.length) {
@@ -165,7 +247,7 @@ function renderSummary(summary) {
       const color = CATEGORY_COLORS[b.category] || "#9aa0ad";
       return `<li>
         <span class="cat"><span class="dot" style="background:${color}"></span>${escapeHtml(b.category)}</span>
-        <span>${fmtMoney(b.total)}</span>
+        <span class="amt">${fmtMoney(b.total)}</span>
       </li>`;
     })
     .join("");
@@ -208,7 +290,7 @@ async function loadSummary() {
     const summary = await api.getSummary();
     renderSummary(summary);
   } catch (err) {
-    $("#summary-meta").textContent = "Could not load summary.";
+    $("#stat-month").textContent = "Could not load summary.";
   }
 }
 
@@ -282,20 +364,27 @@ async function onSubmit(event) {
     return;
   }
 
+  const wasEditing = !!editingId;
   $("#submit-btn").disabled = true;
   try {
-    if (editingId) {
+    if (wasEditing) {
       await api.updateExpense(editingId, payload);
-      setFormMessage("Expense updated.", "success");
     } else {
       await api.createExpense(payload);
-      setFormMessage("Expense added.", "success");
     }
     resetForm();
     await refreshAll();
+    showToast({
+      type: "success",
+      title: wasEditing ? "Expense updated" : "Expense added",
+      text: `${payload.title} · ${fmtMoney(payload.amount)}`,
+    });
   } catch (err) {
     showFieldErrors(err.fields);
     setFormMessage(err.message, "error");
+    if (!err.fields || !Object.keys(err.fields).length) {
+      showToast({ type: "error", title: "Could not save", text: err.message });
+    }
   } finally {
     $("#submit-btn").disabled = false;
   }
@@ -311,22 +400,29 @@ async function onTableClick(event) {
   const action = btn.dataset.action;
 
   if (action === "delete") {
-    if (!confirm("Delete this expense? This cannot be undone.")) return;
+    const row = btn.closest("tr");
+    const title = row ? row.children[1].textContent : "this expense";
+    const ok = await confirmDialog({
+      title: "Delete expense?",
+      message: `"${title}" will be permanently removed. This cannot be undone.`,
+      confirmLabel: "Delete",
+    });
+    if (!ok) return;
     try {
       await api.deleteExpense(id);
       if (editingId === id) resetForm();
       await refreshAll();
+      showToast({ type: "success", title: "Expense deleted", text: title });
     } catch (err) {
-      alert(err.message);
+      showToast({ type: "error", title: "Could not delete", text: err.message });
     }
   } else if (action === "edit") {
-    const row = btn.closest("tr");
     // Pull fresh data from the API to avoid stale edits.
     try {
       const expense = await api.request("GET", `/api/expenses/${id}`);
       startEdit(expense);
     } catch (err) {
-      alert(err.message);
+      showToast({ type: "error", title: "Could not open expense", text: err.message });
       await refreshAll();
     }
   }
